@@ -1,4 +1,6 @@
 services:
+  # Execution layer (geth). Since the merge (TTD 31123684) it follows the head only
+  # while joct-beacon drives it over the Engine API (authrpc 8551, internal only).
   joct-node:
     image: ethereum/client-go:${GETH_VERSION:-v1.13.5}
     container_name: joct-node
@@ -17,15 +19,38 @@ services:
       - "${P2P_PORT:-30304}:30303"
       - "${P2P_PORT:-30304}:30303/udp"
     volumes:
-      - ./data:/data
-      - ./genesis.json:/genesis.json:ro
-      - ./entrypoint.sh:/entrypoint.sh:ro
+      - ./el/data:/data
+      - ./jwt:/jwt
+      - ./el/genesis.json:/genesis.json:ro
+      - ./el/entrypoint.sh:/entrypoint.sh:ro
     healthcheck:
       test: ["CMD-SHELL", "geth attach --datadir /data/testnet --exec 'eth.blockNumber' >/dev/null 2>&1 || exit 1"]
       interval: 30s
       timeout: 10s
       retries: 5
       start_period: 60s
+
+  # Consensus layer (Lighthouse beacon node)
+  joct-beacon:
+    image: sigp/lighthouse:${LIGHTHOUSE_VERSION:-v7.0.1}
+    container_name: joct-beacon
+    restart: unless-stopped
+    stop_grace_period: 3m
+    depends_on:
+      - joct-node
+    entrypoint: ["/bin/sh", "/entrypoint.sh"]
+    environment:
+      BOOT_ENRS: ${BOOT_ENRS:-}
+      CHECKPOINT_SYNC_URL: ${CHECKPOINT_SYNC_URL:-}
+    ports:
+      - "${BEACON_HTTP_PORT:-15052}:5052"
+      - "${BEACON_P2P_PORT:-19000}:9000"
+      - "${BEACON_P2P_PORT:-19000}:9000/udp"
+    volumes:
+      - ./cl/data:/data
+      - ./jwt:/jwt:ro
+      - ./cl/config:/config:ro
+      - ./cl/entrypoint.sh:/entrypoint.sh:ro
 
   # Optional stateless explorer (block/tx browsing only, no address history).
   # Runs in the browser against the node's RPC: start with
