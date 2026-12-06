@@ -1,6 +1,6 @@
 services:
   # Execution layer (geth). Since the merge (TTD 31123684) it follows the head only
-  # while joct-beacon drives it over the Engine API (authrpc 8551, internal only).
+  # while joct-lighthouse drives it over the Engine API (authrpc 8551, internal only).
   joct-node:
     image: ethereum/client-go:${GETH_VERSION:-v1.13.5}
     container_name: joct-node
@@ -20,7 +20,6 @@ services:
       - "${P2P_PORT:-30304}:30303/udp"
     volumes:
       - ./el/data:/data
-      - ./jwt:/jwt
       - ./el/genesis.json:/genesis.json:ro
       - ./el/entrypoint.sh:/entrypoint.sh:ro
     healthcheck:
@@ -31,13 +30,14 @@ services:
       start_period: 60s
 
   # Consensus layer (Lighthouse beacon node)
-  joct-beacon:
+  joct-lighthouse:
     image: sigp/lighthouse:${LIGHTHOUSE_VERSION:-v7.0.1}
-    container_name: joct-beacon
+    container_name: joct-lighthouse
     restart: unless-stopped
     stop_grace_period: 3m
     depends_on:
-      - joct-node
+      joct-node:
+        condition: service_healthy
     entrypoint: ["/bin/sh", "/entrypoint.sh"]
     environment:
       BOOT_ENRS: ${BOOT_ENRS:-}
@@ -48,9 +48,14 @@ services:
       - "${BEACON_P2P_PORT:-19000}:9000/udp"
     volumes:
       - ./cl/data:/data
-      - ./jwt:/jwt:ro
-      - ./cl/config:/config:ro
+      - ./cl/config.yaml:/config.yaml:ro
+      - ./cl/genesis.ssz:/genesis.ssz:ro
+      - ./cl/deposit_contract_block.txt:/deposit_contract_block.txt:ro
       - ./cl/entrypoint.sh:/entrypoint.sh:ro
+      # Read-only access to the JWT secret joct-node generates in ./el/data/testnet,
+      # so the two clients authenticate over the Engine API without sharing the
+      # whole execution datadir.
+      - ./el/data:/jwt:ro
 
   # Optional stateless explorer (block/tx browsing only, no address history).
   # Runs in the browser against the node's RPC: start with

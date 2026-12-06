@@ -24,7 +24,7 @@ docker compose logs -f
 
 Both can run at the same time — host ports don't overlap (see below). No `.env` needed for defaults — official genesis, beacon config and bootnodes are bundled. Copy `.env.example` to `.env` inside a network folder to remap ports or override bootnodes for that network.
 
-On every start the execution entrypoint runs `geth init` from the bundled genesis (idempotent; it also writes `terminalTotalDifficulty` into a datadir synced before the merge) and generates `<folder>/jwt/jwtsecret` once; the beacon node waits for that file, then syncs from genesis. Without the beacon node Geth stops following the head after the merge block. `Looking for peers` in the logs means no bootnode connection yet. Chain data lands in `<folder>/el/data/` and `<folder>/cl/data/` (gitignored).
+On every start the execution entrypoint runs `geth init` from the bundled genesis (idempotent; it also writes `terminalTotalDifficulty` into a datadir synced before the merge) and generates the JWT secret once inside the execution datadir (`joc/el/data/mainnet/jwtsecret`, `joct/el/data/testnet/jwtsecret`); `<net>-lighthouse` waits for Geth to be healthy, reads that file through a read-only mount of `el/data`, then syncs from genesis. Without the beacon node Geth stops following the head after the merge block. `Looking for peers` in the logs means no bootnode connection yet. Chain data lands in `<folder>/el/data/` and `<folder>/cl/data/` (gitignored).
 
 The beacon chain syncs from genesis with `--allow-insecure-genesis-sync` because JOC publishes no checkpoint-sync endpoint. If you have a trusted beacon API, set `CHECKPOINT_SYNC_URL` in `.env` instead.
 
@@ -76,12 +76,13 @@ Then open http://localhost:8080 (mainnet) or http://localhost:18080 (testnet). I
 joc/docker-compose.yml         # mainnet: geth + lighthouse (+ optional explorer)
 joc/el/genesis.json            # execution genesis (japan-open-chain/mainnet metadata/)
 joc/el/entrypoint.sh           # JWT + geth init on every start, then full sync
-joc/cl/config/                 # config.yaml, genesis.ssz, deposit_contract_block.txt
-joc/cl/entrypoint.sh           # lighthouse beacon_node
+joc/cl/config.yaml             # beacon config (japan-open-chain/mainnet metadata/)
+joc/cl/genesis.ssz             # beacon genesis state
+joc/cl/deposit_contract_block.txt
+joc/cl/entrypoint.sh           # lighthouse beacon_node (joc-lighthouse)
 joc/.env.example
 joct/...                       # testnet, same layout as joc/
-<folder>/el/data/, cl/data/    # chain data per layer (gitignored)
-<folder>/jwt/jwtsecret         # Engine API secret, generated on first start (gitignored)
+<folder>/el/data/, cl/data/    # chain data per layer (gitignored); JWT secret lives in el/data/<network>/
 ```
 
 ## Notes
