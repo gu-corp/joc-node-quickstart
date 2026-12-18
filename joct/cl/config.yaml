@@ -44,9 +44,10 @@ GENESIS_DELAY: 6000
 
 # Forking
 # ---------------------------------------------------------------
-# Capella onwards is disabled at max uint64, and may be re-assigned to another
-# fork version later. The merge happens when the execution layer reaches
-# TERMINAL_TOTAL_DIFFICULTY above; Bellatrix (epoch 10) is long active.
+# Capella is scheduled (Tokyo phase 2, Shanghai-Capella). Deneb onwards is
+# disabled at max uint64, and may be re-assigned to another fork version later.
+# The merge happened when the execution layer reached TERMINAL_TOTAL_DIFFICULTY
+# above; Bellatrix (epoch 10) is long active.
 
 # Altair
 ALTAIR_FORK_VERSION: 0x01002761
@@ -54,9 +55,10 @@ ALTAIR_FORK_EPOCH: 5
 # Bellatrix
 BELLATRIX_FORK_VERSION: 0x02002761
 BELLATRIX_FORK_EPOCH: 10
-# Capella
+# Capella — 2026-12-16T06:00:25Z, = shanghaiTime 1797400825 in ./genesis.json.
+# Approved 2026-12-14; matches the running beacon node's /eth/v1/config/spec.
 CAPELLA_FORK_VERSION: 0x03002761
-CAPELLA_FORK_EPOCH: 18446744073709551615
+CAPELLA_FORK_EPOCH: 118383
 # Deneb
 DENEB_FORK_VERSION: 0x04002761
 DENEB_FORK_EPOCH: 18446744073709551615
