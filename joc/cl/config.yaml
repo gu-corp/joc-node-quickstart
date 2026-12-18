@@ -59,8 +59,8 @@ ALTAIR_FORK_EPOCH: 5
 BELLATRIX_FORK_VERSION: 0x02000051
 BELLATRIX_FORK_EPOCH: 10
 # Capella — 2027-01-26T06:00:51Z, = shanghaiTime 1800943251 in ./genesis.json.
-# Derived: genesis 1789731891 + 140142 epochs * 16 slots * 5s. Not yet in the
-# official metadata/config.yaml; re-check when JOC publishes it.
+# Matches the official metadata/config.yaml (genesis 1789731891 + 140142 epochs
+# * 16 slots * 5s).
 CAPELLA_FORK_VERSION: 0x03000051
 CAPELLA_FORK_EPOCH: 140142
 # Deneb
